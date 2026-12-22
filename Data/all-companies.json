@@ -2866,5 +2866,29 @@
         "imageName": "google.com.jpg",
         "wikipediaSlug": "Google",
         "description": "This is Google's Seattle office, in the South Lake Union neighborhood near Lake Union Park. Google also has two campuses across the lake in Kirkland."
+    },
+    {
+        "id": "36cd1b39-b807-4316-816b-37cd08a73f09",
+        "name": "Figma NYC",
+        "address": "33 W 23rd St, New York, NY 10010",
+        "lat": 40.7422783,
+        "lng": -73.990793,
+        "region": "nyc",
+        "isHeadquarters": false,
+        "imageName": "figma.com.jpg",
+        "wikipediaSlug": "Figma",
+        "description": "This is Figma's New York office, in the Flatiron District. Figma makes a design tool that lets teams work on the same file together in the browser. The company is based in San Francisco."
+    },
+    {
+        "id": "63f1067f-0772-4b5c-b157-a7359ecc6bf5",
+        "name": "Reflection AI",
+        "address": "300 Kent Ave, Suite 601, Brooklyn, NY 11249",
+        "lat": 40.7143291,
+        "lng": -73.9670835,
+        "region": "nyc",
+        "isHeadquarters": true,
+        "imageName": "reflection.ai.jpg",
+        "wikipediaSlug": "Reflection_AI",
+        "description": "Reflection AI builds open AI models that anyone can use and adapt. It was founded in 2024 by former Google DeepMind researchers. Its office is in the Refinery at Domino, a former sugar factory on the Williamsburg waterfront."
     }
 ]
