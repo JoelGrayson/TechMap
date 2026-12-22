@@ -14,10 +14,20 @@ class LocationVM: NSObject, CLLocationManagerDelegate {
     // Called/set by the user
     var company: Company? { //company to reference all the calculations to
         didSet {
-            calculate()
+            if company?.id != oldValue?.id {
+                clearCalculations() //so the previous company's distance is not shown for this one
+                calculate()
+            }
         }
     }
-    var settings: Settings?
+    var transportationMethod: Settings.TransportMethod = Settings.defaultSettings.transportationMethod {
+        didSet {
+            if transportationMethod != oldValue {
+                clearCalculations()
+                calculate()
+            }
+        }
+    }
     func startTracking() {
         locationManager.startUpdatingLocation()
         locationManager.startUpdatingHeading()
@@ -46,18 +56,37 @@ class LocationVM: NSObject, CLLocationManagerDelegate {
     
     // Internal stuff to make sure it works
     private var locationManager = CLLocationManager()
+    private var directions: MKDirections?
+    private var lastCalculatedLocation: CLLocation?
+    private let recalculationDistance: CLLocationDistance = 50 //meters. Apple limits how often directions can be requested.
     
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         currentLocation = locations.last //useful for the map centering at the start
-        calculate() //when moving around, calculate the new location
+        
+        // When moving around, recalculate from the new location
+        guard let currentLocation else { return }
+        if let lastCalculatedLocation, currentLocation.distance(from: lastCalculatedLocation) < recalculationDistance { return }
+        calculate()
     }
     
     func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
-        heading = newHeading.trueHeading
+        // trueHeading is negative when it could not be determined
+        heading = newHeading.trueHeading >= 0 ? newHeading.trueHeading : newHeading.magneticHeading
+    }
+    
+    private func clearCalculations() {
+        directions?.cancel()
+        directions = nil
+        lastCalculatedLocation = nil
+        time = nil
+        rawTimeInterval = nil
+        distance = nil
     }
     
     func calculate() {
         guard let company else { return }
+        directions?.cancel()
+        lastCalculatedLocation = currentLocation
         
         let request = MKDirections.Request()
         request.source = MKMapItem.forCurrentLocation()
@@ -66,11 +95,13 @@ class LocationVM: NSObject, CLLocationManagerDelegate {
                 coordinate: CLLocationCoordinate2D(latitude: company.lat, longitude: company.lng)
             )
         )
-        request.transportType = jTransportationTypeToMK((settings ?? Settings.defaultSettings).transportationMethod)
+        request.transportType = jTransportationTypeToMK(transportationMethod)
         
         let directions = MKDirections(request: request)
+        self.directions = directions
         directions.calculateETA { response, error in
             DispatchQueue.main.async {
+                guard self.directions === directions else { return } //a newer calculation replaced this one
                 if let response = response {
                     // Format distance using MeasurementFormatter
                     let distanceFormatter = MeasurementFormatter()

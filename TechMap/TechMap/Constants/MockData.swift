@@ -7,6 +7,7 @@
 
 import Foundation
 
+@MainActor
 struct MockData {
     static let firebaseVM = FirebaseVM()
     static let companies = [

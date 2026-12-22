@@ -29,6 +29,7 @@ struct TabsView: View {
     }
     
     @State private var checks: [Check] = []
+    @State private var checksListener: ListenerRegistration?
     
     @Query var rawSettings: [Settings]
     var settings: Settings {
@@ -52,7 +53,10 @@ struct TabsView: View {
         }
         .onAppear {
             loadChecks()
-            locationVM.settings = settings
+            locationVM.transportationMethod = settings.transportationMethod
+        }
+        .onChange(of: settings.transportationMethod) {
+            locationVM.transportationMethod = settings.transportationMethod
         }
         .onChange(of: firebaseVM.uid) {
             loadChecks()
@@ -60,12 +64,17 @@ struct TabsView: View {
     }
     
     func loadChecks() {
+        // Stop listening to the previous user's checks
+        checksListener?.remove()
+        checksListener = nil
+        checks = []
+        
         guard let uid = firebaseVM.uid else {
             print("UID not found when loading checks")
             return
         }
         let db = Firestore.firestore()
-        db.collection("checkmarks")
+        checksListener = db.collection("checkmarks")
             .whereField("userId", isEqualTo: uid)
             .addSnapshotListener { snapshot, error in
                 guard let documents = snapshot?.documents else {

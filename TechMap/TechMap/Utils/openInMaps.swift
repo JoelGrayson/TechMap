@@ -9,12 +9,13 @@ import SwiftUI
 
 // Written by ChatGPT
 func openInMaps(lat: Double, lng: Double, name: String, address: String) {
-    let stringToShow="\(name): \(address)"
-    let query = stringToShow.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-    let url = URL(string: "http://maps.apple.com/?ll=\(lat),\(lng)&q=\(query)")!
-
-    if UIApplication.shared.canOpenURL(url) {
-        UIApplication.shared.open(url)
-    }
+    // URLComponents escapes the & in names like Industrial Light & Magic
+    var components = URLComponents(string: "https://maps.apple.com/")
+    components?.queryItems = [
+        URLQueryItem(name: "ll", value: "\(lat),\(lng)"),
+        URLQueryItem(name: "q", value: "\(name): \(address)")
+    ]
+    guard let url = components?.url else { return }
+    UIApplication.shared.open(url)
 }
 

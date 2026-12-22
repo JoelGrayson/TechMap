@@ -22,6 +22,7 @@ enum SignInState {
     case signedIn
 }
 
+@MainActor
 @Observable
 class FirebaseVM { //handles auth and firestore
     // Auth
@@ -34,6 +35,7 @@ class FirebaseVM { //handles auth and firestore
     var uid: String?
     
     private var currentNonce: String?
+    private var authListener: AuthStateDidChangeListenerHandle?
     
     // Auth Functions
     func signInAnonymously() async {
@@ -51,14 +53,15 @@ class FirebaseVM { //handles auth and firestore
     
     func signInWithGoogle() async -> Bool {
         guard let clientID = FirebaseApp.app()?.options.clientID else {
-            fatalError("No Google ClientID in Firebase config")
+            errorMessage = "Google sign in is not configured"
+            return false
         }
         let config = GIDConfiguration(clientID: clientID)
         GIDSignIn.sharedInstance.configuration = config
         
-        guard let windowScene = await UIApplication.shared.connectedScenes.first as? UIWindowScene,
-              let window = await windowScene.windows.first,
-              let rootViewController = await window.rootViewController else {
+        guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+              let window = windowScene.windows.first,
+              let rootViewController = window.rootViewController else {
             print("Could not get root view controller")
             errorMessage = "Could not get root view controller"
             return false
@@ -104,7 +107,8 @@ class FirebaseVM { //handles auth and firestore
         if case .success(let authorization) = result {
             if let appleIDCredential = authorization.credential as? ASAuthorizationAppleIDCredential {
                 guard let nonce = currentNonce else {
-                    fatalError("Invalid state: a login callback was received, but no login request was sent.")
+                    errorMessage = "Could not sign in with Apple. Please try again."
+                    return
                 }
                 guard let appleIDToken = appleIDCredential.identityToken else {
                     print("Unable to fetch identify token.")
@@ -132,71 +136,28 @@ class FirebaseVM { //handles auth and firestore
     }
     
     func signInAndLinkIfNecessary(credential: AuthCredential) async throws {
-        // Sign in with Google and link anonymous account if possible
-        if let currentUser = Auth.auth().currentUser, currentUser.isAnonymous {
-            // Try to link the anonymous user to the Google account
-            do {
-                let result = try await currentUser.link(with: credential)
-                setPropertiesFrom(user: result.user)
-                print("Linked anonymous account to user")
-            } catch {
-                // If linking fails (credential already exists), handle based on credential type
-                print("Linking failed, signing in directly: \(error.localizedDescription)")
-                
-                // Check if this is an Apple Sign-In credential causing duplicate error
-                if let authError = error as NSError?, 
-                   authError.code == AuthErrorCode.credentialAlreadyInUse.rawValue ||
-                   authError.code == AuthErrorCode.emailAlreadyInUse.rawValue {
-                    
-                    // For Apple Sign-In duplicate credential, we need to handle this differently
-                    // The user is already signed in with this Apple ID, so we should just acknowledge that
-                    print("Credential already in use - user is already signed in with this account")
-                    
-                    // Try to get the existing user info from the error
-                    if let existingCredential = (authError.userInfo[AuthErrorUserInfoUpdatedCredentialKey] as? AuthCredential) {
-                        do {
-                            let oldUserId = currentUser.uid
-                            let result = try await Auth.auth().signIn(with: existingCredential)
-                            let newUserId = result.user.uid
-                            
-                            // Transfer checks from anonymous account to signed-in account
-                            await transferChecks(from: oldUserId, to: newUserId)
-                            
-                            setPropertiesFrom(user: result.user)
-                            print("Successfully signed in with existing credential")
-                            return
-                        } catch {
-                            print("Failed to sign in with existing credential: \(error.localizedDescription)")
-                        }
-                    }
-                    
-                    // If we can't get the existing credential, throw an informative error
-                    throw NSError(domain: "AuthError", code: 1, userInfo: [
-                        NSLocalizedDescriptionKey: "This Apple ID is already linked to another account. Please use a different sign-in method or contact support."
-                    ])
-                }
-                
-                // For other types of linking failures, try direct sign-in
-                do {
-                    let oldUserId = currentUser.uid
-                    let result = try await Auth.auth().signIn(with: credential)
-                    let newUserId = result.user.uid
-                    
-                    // Transfer checks from anonymous account to signed-in account
-                    await transferChecks(from: oldUserId, to: newUserId)
-                    
-                    setPropertiesFrom(user: result.user)
-                    print("Signed in with existing account with email \(result.user.email ?? "undefined")")
-                } catch {
-                    print("Error signing in after link failure: \(error.localizedDescription)")
-                    throw error
-                }
-            }
-        } else {
+        guard let anonymousUser = Auth.auth().currentUser, anonymousUser.isAnonymous else {
             // No current user or user is not anonymous - sign in directly
             let result = try await Auth.auth().signIn(with: credential)
             setPropertiesFrom(user: result.user)
-            print("Signed in with account with email \(result.user.email ?? "undefined")")
+            return
+        }
+        
+        do {
+            // Turn the anonymous account into a permanent one. The uid stays the same, so the checks do too.
+            let result = try await anonymousUser.link(with: credential)
+            setPropertiesFrom(user: result.user)
+        } catch {
+            // Linking fails when this Google/Apple account already has a TechMap account, so sign into that one instead.
+            // An Apple credential can only be used once, so Firebase provides a fresh one in the error.
+            print("Linking failed, signing in directly: \(error.localizedDescription)")
+            let updatedCredential = (error as NSError).userInfo[AuthErrorUserInfoUpdatedCredentialKey] as? AuthCredential
+            
+            // The Firestore rules only let a user read their own checks, so these have to be fetched before switching accounts.
+            let anonymousChecks = await fetchChecks(userId: anonymousUser.uid)
+            let result = try await Auth.auth().signIn(with: updatedCredential ?? credential)
+            setPropertiesFrom(user: result.user)
+            await copyChecks(anonymousChecks, to: result.user.uid)
         }
     }
     
@@ -218,7 +179,8 @@ class FirebaseVM { //handles auth and firestore
     }
     
     func checkAuthState() {
-        let _ = Auth.auth().addStateDidChangeListener { auth, user in
+        guard authListener == nil else { return } //onAppear can run more than once
+        authListener = Auth.auth().addStateDidChangeListener { auth, user in
             DispatchQueue.main.async {
                 if let user = user {
                     print("Signed in with user with email \(user.email ?? "undefined") and uid \(user.uid)")
@@ -247,55 +209,41 @@ class FirebaseVM { //handles auth and firestore
         uid = nil
     }
     
-    func transferChecks(from oldUserId: String, to newUserId: String) async {
-        let db = Firestore.firestore()
-        
+    private func fetchChecks(userId: String) async -> [Check] {
         do {
-            // Get all checks for the old user ID
-            let snapshot = try await db.collection("checkmarks")
-                .whereField("userId", isEqualTo: oldUserId)
+            let snapshot = try await Firestore.firestore().collection("checkmarks")
+                .whereField("userId", isEqualTo: userId)
                 .getDocuments()
-            
-            guard !snapshot.documents.isEmpty else {
-                print("No checks to transfer from anonymous account")
-                return
-            }
-            
-            print("Transferring \(snapshot.documents.count) checks from anonymous account to signed-in account")
-            
-            // Create new checkmarks with the new user ID (don't delete old ones)
-            for document in snapshot.documents {
-                do {
-                    // Parse the existing check data
-                    let existingCheck = try document.data(as: Check.self)
-                    
-                    // Create a new check with the new user ID
-                    let newCheck = Check(
-                        companyId: existingCheck.companyId,
-                        userId: newUserId,
-                        createdAt: existingCheck.createdAt,
-                        device: existingCheck.device
-                    )
-                    
-                    // Add the new check
-                    try db.collection("checkmarks").addDocument(from: newCheck)
-                    
-                } catch {
-                    print("Error transferring check \(document.documentID): \(error.localizedDescription)")
-                }
-            }
-            
-            print("Successfully transferred \(snapshot.documents.count) checks to new account")
-            
+            return snapshot.documents.compactMap { try? $0.data(as: Check.self) }
         } catch {
-            print("Error transferring checks: \(error.localizedDescription)")
+            print("Error fetching checks: \(error.localizedDescription)")
+            return []
+        }
+    }
+    
+    /// Adds the checks to the account, skipping companies the account has already checked
+    private func copyChecks(_ checks: [Check], to userId: String) async {
+        guard !checks.isEmpty else { return }
+        let alreadyChecked = Set(await fetchChecks(userId: userId).map(\.companyId))
+        
+        for check in checks where !alreadyChecked.contains(check.companyId) {
+            let newCheck = Check(companyId: check.companyId, userId: userId, createdAt: check.createdAt, device: check.device)
+            do {
+                try Firestore.firestore().collection("checkmarks").addDocument(from: newCheck)
+            } catch {
+                print("Error copying check for company \(check.companyId): \(error.localizedDescription)")
+            }
         }
     }
     
     func deleteAccount() async throws {
-        let a = Auth.auth()
-        let currentUserId = a.currentUser?.uid
-        guard let currentUserId else { throw DeleteAccountError.noCurrentUser }
+        guard let currentUser = Auth.auth().currentUser else { throw DeleteAccountError.noCurrentUser }
+        let currentUserId = currentUser.uid
+        
+        // Firebase refuses to delete an account that hasn't signed in recently (5 min). Check first so the checkmarks aren't deleted while the account stays.
+        if let lastSignIn = currentUser.metadata.lastSignInDate, Date.now.timeIntervalSince(lastSignIn) > 4 * 60 {
+            throw DeleteAccountError.requiresRecentSignIn
+        }
         
         // Delete checkmarks associated with the account
         do {
@@ -315,7 +263,7 @@ class FirebaseVM { //handles auth and firestore
         
         // Delete the account itself
         do {
-            try await Auth.auth().currentUser?.delete()
+            try await currentUser.delete()
         } catch {
             throw DeleteAccountError.failedToDeleteUser
         }
@@ -325,6 +273,7 @@ class FirebaseVM { //handles auth and firestore
     
     enum DeleteAccountError: Error {
         case noCurrentUser
+        case requiresRecentSignIn
         case failedToDeleteCheckmarks
         case failedToDeleteUser
     }
@@ -373,7 +322,9 @@ class FirebaseVM { //handles auth and firestore
                 guard let docs = snapshot?.documents else { return }
                 for doc in docs {
                     doc.reference.delete() { error in
-                        print("Could not delete checkmark with companyId \(companyId) for uid \(uid)")
+                        if let error {
+                            print("Could not delete checkmark with companyId \(companyId): \(error.localizedDescription)")
+                        }
                     }
                 }
             }

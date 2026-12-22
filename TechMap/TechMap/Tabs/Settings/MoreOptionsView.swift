@@ -47,6 +47,8 @@ struct MoreOptionsView: View {
                 switch deleteError {
                 case .noCurrentUser:
                     errorMessage = "There is no current user to delete"
+                case .requiresRecentSignIn:
+                    errorMessage = "For security, please sign out, sign back in, and then delete your account"
                 case .failedToDeleteCheckmarks:
                     errorMessage = "Could not delete the user's checkmarks"
                 case .failedToDeleteUser:

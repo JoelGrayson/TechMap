@@ -135,16 +135,18 @@ struct CompanyDetails: View {
                             Text(company.description)
                         }
                         
-                        Button {
-                            showSiteInApp(urlString: "https://en.wikipedia.org/wiki/\(company.wikipediaSlug)")
-                        } label: {
-                            HStack {
-                                Image("wikipedia")
-                                    .resizable()
-                                    .scaledToFit()
-                                    .frame(width: 40, height: 40)
-                                
-                                Text("Open Its Wikipedia")
+                        if !company.wikipediaSlug.isEmpty {
+                            Button {
+                                showSiteInApp(urlString: "https://en.wikipedia.org/wiki/\(company.wikipediaSlug)")
+                            } label: {
+                                HStack {
+                                    Image("wikipedia")
+                                        .resizable()
+                                        .scaledToFit()
+                                        .frame(width: 40, height: 40)
+                                    
+                                    Text("Open Its Wikipedia")
+                                }
                             }
                         }
                     }

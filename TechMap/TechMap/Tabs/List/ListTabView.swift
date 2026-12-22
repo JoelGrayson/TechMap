@@ -61,19 +61,11 @@ struct ListTabView: View {
     }
     var checksWithAssociatedCompanies: [CheckWithAssociatedCompany] {
         checks
-            .map { check in
-                if let company = companies.first(where: { company in
-                    company.id == check.companyId
-                }) {
-                    CheckWithAssociatedCompany(
-                        check: check,
-                        company: company
-                    )
-                } else {
-                    CheckWithAssociatedCompany.toRemove
-                }
+            .compactMap { check in
+                companies
+                    .first { $0.id == check.companyId }
+                    .map { CheckWithAssociatedCompany(check: check, company: $0) }
             }
-            .filter { $0.check.companyId != CheckWithAssociatedCompany.deleteMeCompanyId }
             .sorted {
                 $0.check.createdAt > $1.check.createdAt
             }
@@ -84,7 +76,7 @@ struct ListTabView: View {
                 !companyChecked(company: $0, checks: checks)
             }
             .sorted {
-                $0.name < $1.name
+                $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
             }
     }
     
@@ -219,8 +211,8 @@ struct ListTabView: View {
         
         // Bay Area boundaries (approximate)
         let bayAreaBounds = (
-            minLat: 37.1, maxLat: 38.0,
-            minLon: -122.8, maxLon: -121.2
+            minLat: 37.1, maxLat: 38.6, //includes Santa Rosa
+            minLon: -122.9, maxLon: -121.2
         )
         
         // Seattle Metro boundaries (approximate)
@@ -256,9 +248,6 @@ struct ListTabView: View {
 struct CheckWithAssociatedCompany {
     let check: Check
     let company: Company
-    
-    static let deleteMeCompanyId = "DELETE ME"
-    static let toRemove = CheckWithAssociatedCompany(check: .init(companyId: deleteMeCompanyId, userId: "", createdAt: .now, device: ""), company: MockData.companies[0])
 }
 
 //#Preview {

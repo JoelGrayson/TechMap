@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Kingfisher
 
 struct JMarker: View {
     var checked: Bool
@@ -61,21 +62,11 @@ struct JMarker: View {
     }
     
     var imageIcon: some View {
-        AsyncImage(url: imageURL(imageName: imageName)) { phase in
-            switch phase {
-            case .empty:
-                ProgressView()
-            case .success(let image):
-                image
-                    .resizable()
-                    .scaledToFit()
-                    .clipShape(RoundedRectangle(cornerRadius: Styles.cornerRadius))
-            case .failure(_): //let error
-                EmptyView()
-            @unknown default:
-                EmptyView()
-            }
-        }
+        KFImage(imageURL(imageName: imageName)) //cached, unlike AsyncImage
+            .placeholder { ProgressView() }
+            .resizable()
+            .scaledToFit()
+            .clipShape(RoundedRectangle(cornerRadius: Styles.cornerRadius))
     }
 }
 

@@ -16,7 +16,7 @@ func playSound(named fileName: String) {
     do {
         audioPlayer = try AVAudioPlayer(contentsOf: soundURL)
         audioPlayer?.prepareToPlay()
-        try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        try AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default) //does not stop the music the user is playing
         try AVAudioSession.sharedInstance().setActive(true)
         audioPlayer?.play()
     } catch {

@@ -6,27 +6,16 @@
 //
 
 import SwiftUI
+import Kingfisher
 
 struct InlineLogo: View {
     let imageName: String
     
     var body: some View {
-        if let url = imageURL(imageName: imageName) {
-            AsyncImage(url: url) { phase in
-                switch phase {
-                case .empty:
-                    ProgressView()
-                case .success(let image):
-                    image
-                        .resizable()
-                        .frame(width: Styles.charIconSize, height: Styles.charIconSize)
-                case .failure:
-                    EmptyView()
-                @unknown default:
-                    EmptyView()
-                }
-            }
-        }
+        KFImage(imageURL(imageName: imageName)) //cached, unlike AsyncImage
+            .placeholder { ProgressView() }
+            .resizable()
+            .frame(width: Styles.charIconSize, height: Styles.charIconSize)
     }
 }
 

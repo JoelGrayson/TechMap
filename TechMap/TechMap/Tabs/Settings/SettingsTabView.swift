@@ -240,6 +240,8 @@ struct SettingsTabView: View {
                                     settings.markerSize = Settings.defaultSettings.markerSize
                                     settings.transportationMethod = Settings.defaultSettings.transportationMethod
                                     settings.playSoundWhenChecked = Settings.defaultSettings.playSoundWhenChecked
+                                    settings.onlyShowHeadquarters = Settings.defaultSettings.onlyShowHeadquarters
+                                    try? modelContext.save()
                                 }
                                 .tint(.red)
                                 .buttonStyle(.bordered)
