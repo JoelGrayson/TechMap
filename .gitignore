@@ -1,2 +1,5 @@
 TechMap/TechMap/GoogleService-Info.plist
 Private
+
+.DS_Store
+xcuserdata

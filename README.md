@@ -8,7 +8,7 @@ Ever visited Silicon Valley and wondered, "where are the tech companies located?
 Open in web at [joelgrayson.com/techmap](https://joelgrayson.com/techmap) or  [<img alt="Download on the App Store" src="Design/download-on-the-app-store.png" width="150px">](https://apps.apple.com/us/app/techmap/id6748248815)
 
 ### Repository Folder Structure
-* `./Techmap` includes the cross-platform app (iPhone, iPad, Mac).
+* `./TechMap` includes the app (iPhone and iPad).
 * The website version is at [joelgrayson.com/techmap](https://joelgrayson.com/techmap) and its code is in [the joelgrayson.com repository linked here](https://github.com/JoelGrayson/joelgrayson.com/tree/main/src/pages/techmap)
 * `./Design` includes images for prototyping the design
 * `./Data` includes gathering, geocoding, and uploading the data to Firestore of the companies
