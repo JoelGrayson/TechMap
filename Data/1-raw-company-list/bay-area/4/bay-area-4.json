@@ -10,5 +10,27 @@
         "address": "2525 16th Street San Francisco, CA 94103 United States",
         "imageName": "ideo.com.jpg",
         "isHeadquarters": true
+    },
+    {
+        "name": "Fizz",
+        "address": "480 South California Avenue, Suite 301, Palo Alto, CA 94306",
+        "imageName": "fizz.com.jpg",
+        "isHeadquarters": true
+    },
+    {
+        "name": "Benchling",
+        "address": "680 Folsom St., 8th Floor San Francisco, CA 94107",
+        "isHeadquarters": true
+    },
+    {
+        "name": "The Internet Archive",
+        "address": "300 Funston Avenue, San Francisco, CA 94118"
+    }
+    // Add Windsurf, X AI, Midjourney, LangChain, Indiegogo (SF), Y Combinator, Sentry
+    // Product Hunt: Product Hunt Inc., 720 York St #116, San Francisco, CA, 94110
+
+    {
+        "name": "IFTTT",
+        "address": "923 Market St #400, San Francisco, CA 94103"
     }
 ]
