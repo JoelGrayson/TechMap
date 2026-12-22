@@ -1622,9 +1622,9 @@
     {
         "id": "89b30008-9fc3-415d-85be-42c4bb3b3769",
         "name": "Perplexity",
-        "address": "115 Sansome Street Suite 900 San Francisco, CA 94104",
-        "lat": 37.7916591,
-        "lng": -122.4012644,
+        "address": "181 Fremont Street, San Francisco, CA 94105",
+        "lat": 37.7898241,
+        "lng": -122.3950341,
         "region": "bay-area",
         "isHeadquarters": true,
         "imageName": "perplexity.com.jpg",
@@ -1898,14 +1898,14 @@
     {
         "id": "18419882-ef50-4c5a-8ce9-98b8ab0d0e58",
         "name": "Stash",
-        "address": "257 Park Avenue South, Room 900, New York, NY 10010",
-        "lat": 40.7385476,
-        "lng": -73.9871936,
+        "address": "641 Avenue of the Americas, New York, NY 10011",
+        "lat": 40.740781,
+        "lng": -73.994573,
         "region": "nyc",
         "isHeadquarters": true,
         "imageName": "stash.com.jpg",
         "wikipediaSlug": "Stash_(company)",
-        "description": "Stash is a personal finance app that combines investing, banking and financial education for beginners. In February 2026 the Singapore-based company Grab agreed to buy it."
+        "description": "Stash is a personal finance app that combines investing, banking and financial education for beginners. The Singapore-based company Grab bought it in July 2026."
     },
     {
         "id": "47692b99-d1b0-4455-b8e0-61ee321c7a6d",
