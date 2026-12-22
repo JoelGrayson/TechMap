@@ -3226,5 +3226,17 @@
         "imageName": "stokespace.com.jpg",
         "wikipediaSlug": "Stoke_Space",
         "description": "Stoke Space is building a rocket called Nova that is designed to be fully reusable. It was founded in 2020."
+    },
+    {
+        "id": "c06501b1-29ea-44c6-98c9-7c1b9fc6bc2b",
+        "name": "X (Twitter) NYC",
+        "address": "245 W 17th St, New York, NY 10011",
+        "lat": 40.7414763,
+        "lng": -73.9996469,
+        "region": "nyc",
+        "isHeadquarters": false,
+        "imageName": "x.com.jpg",
+        "wikipediaSlug": "X_(social_network)",
+        "description": "This is the New York office of X, the social network that was called Twitter until 2023. The company is based in Texas."
     }
 ]
